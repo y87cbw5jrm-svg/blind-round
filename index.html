@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind Round</title>
+<meta name="description" content="Anonymous forecasting meetings: everyone seals an answer before anyone sees the others.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="lobby">
+<header class="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--accent)"/><rect x="5" y="10.5" width="16" height="5" rx="2.5" fill="var(--on-accent)"/></svg>Blind Round<span class="dv"></span><span class="mt-n" id="mtn">Meetings</span></div>
+  <div class="who" id="who"></div>
+</header>
+<div class="shell">
+<aside class="side" id="side">
+  <nav id="route" aria-label="Meeting steps"></nav>
+  <div class="aiset" id="aiset"></div>
+  <div class="reader" id="reader" hidden></div>
+</aside>
+<div class="mainc">
+<main class="stage" id="stage"></main>
+<div class="bar" id="bar"></div>
+<p class="note" id="note"></p>
+</div>
+</div>
+<noscript><p style="padding:24px">Blind Round needs JavaScript.</p></noscript>
+<script type="module" src="/src/app.js"></script>
+</body>
+</html>

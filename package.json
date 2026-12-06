@@ -1,0 +1,27 @@
+{
+  "name": "blind-round",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Anonymous Delphi-style forecasting meetings: ask, sort, pick, estimate, reveal, talk, re-estimate, score.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "test:db": "psql \"${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}\" -v ON_ERROR_STOP=1 -q -f supabase/tests/rls_test.sql",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0",
+    "vite": "^8.4.1"
+  }
+}
