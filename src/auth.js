@@ -1,6 +1,30 @@
-/* Sign-in: passkeys first, with a one-time email code for a person's first sign-in
-   and for a device that has no passkey yet. A passkey can only be added while signed in. */
+/* Sign-in with passkeys. A new person creates an account with just a name: the create-account
+   function makes an account with no email address and returns a one-time token, the page swaps
+   it for a session, and the person then creates a passkey (a separate tap, because Safari only
+   lets a page create one straight after a tap). Email codes are an option, off unless
+   VITE_EMAIL_SIGNIN=on. A passkey can only be added while signed in. */
 import { sb } from './db.js';
+
+export const emailSignIn = import.meta.env.VITE_EMAIL_SIGNIN === 'on';
+
+/** True for an account made by createAccount(): it has no email, so passkeys are its only way in. */
+export const isPasskeyOnly = (u) =>
+  !!u && (/@passkey\.invalid$/i.test(u.email || '') || !!(u.user_metadata && u.user_metadata.passkey_only));
+
+export async function createAccount() {
+  const { data, error } = await sb.functions.invoke('create-account', { method: 'POST', body: {} });
+  if (error) {
+    let code = '';
+    try { const j = await error.context.json(); code = (j && j.error) || ''; } catch (e) { /* not JSON */ }
+    const err = new Error(code || error.message || 'create_failed');
+    err.code = code || (error.name === 'FunctionsFetchError' ? 'network' : 'create_failed');
+    throw err;
+  }
+  if (!data || !data.token_hash) throw Object.assign(new Error('create_failed'), { code: 'create_failed' });
+  const v = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
+  if (v.error) throw v.error;
+  return v.data.user;
+}
 
 export const passkeysSupported = () =>
   typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials;
@@ -77,19 +101,26 @@ export function message(e, doing) {
   const msg = String((e && e.message) || '');
   const causeName = e && e.cause && e.cause.name;
   if (code === 'ERROR_CEREMONY_ABORTED' || causeName === 'AbortError') return '';
+  const noEmail = !emailSignIn;
+  if (code === 'too_many_accounts') return 'Too many new accounts from this network. Try again in an hour.';
+  if (code === 'create_failed' || code === 'unavailable') return 'Couldn’t create your account. Try again in a minute.';
+  if (code === 'network') return 'Couldn’t reach the server. Check your connection and try again.';
   if (causeName === 'NotAllowedError' || /NotAllowedError|not allowed|timed out/i.test(msg)) {
     return doing === 'add'
       ? 'No passkey was created. You can try again any time.'
+      : noEmail ? 'No passkey was used. If you made your passkey on another device, choose the option to use a phone or another device.'
       : 'No passkey was used. If this device doesn’t have one for Blind Round yet, sign in with an email code.';
   }
   if (code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' || causeName === 'InvalidStateError')
     return 'This device already has a passkey for your account.';
   if (code === 'webauthn_challenge_expired') return 'That took too long. Try again.';
-  if (/Browser does not support WebAuthn/i.test(msg)) return 'This browser doesn’t support passkeys. Sign in with an email code instead.';
+  if (/Browser does not support WebAuthn/i.test(msg))
+    return noEmail ? 'This browser doesn’t support passkeys. Try a recent Chrome, Safari, Edge or Firefox.' : 'This browser doesn’t support passkeys. Sign in with an email code instead.';
   if (code === 'ERROR_INVALID_DOMAIN' || code === 'ERROR_INVALID_RP_ID')
-    return 'Passkeys aren’t set up for this web address. Sign in with an email code, and tell whoever runs this app.';
+    return 'Passkeys aren’t set up for this web address. Tell whoever runs this app.';
   if (code === 'passkey_not_found' || code === 'webauthn_credential_not_found' || /credential not found|passkey not found/i.test(msg))
-    return 'That passkey isn’t linked to an account here any more. Sign in with an email code, then add a new one.';
+    return noEmail ? 'That passkey isn’t linked to an account here any more. Delete it from your device and create a new account.'
+      : 'That passkey isn’t linked to an account here any more. Sign in with an email code, then add a new one.';
   if (code === 'otp_expired' || /expired|invalid/i.test(msg) && doing === 'code')
     return 'That code didn’t work. Check it, or send a new one.';
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || e && e.status === 429)

@@ -471,6 +471,13 @@
     // },
   },
 
+  // create-account runs before anyone is signed in, so it takes no user token.
+  "functions": {
+    "create-account": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

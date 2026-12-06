@@ -586,7 +586,7 @@ let MODE='lobby',DS=null;
 const LV={ready:false,uid:null,me:'',err:'',slow:false,list:[],listOk:false,hist:[],hostId:'',mid:'',row:null,M:null,mOk:false,
  people:[],pool:{q:[],v:[],r1:[],r2:[]},P:null,pOk:false,view:null,busy:'',names:{},endAsk:'',lastStage:null,lastOut:undefined,D:null,copied:0,invited:''};
 const AU={phase:db.configured?'loading':'nocfg',email:'',code:'',sent:'',busy:'',err:'',info:'',name:'',needName:false,userEmail:'',
- pk:null,pkErr:'',pkMsg:'',edit:'',editName:'',del:'',nameEdit:false};
+ pk:null,pkErr:'',pkMsg:'',edit:'',editName:'',del:'',nameEdit:false,newName:'',creating:'',pkOnly:false,outAsk:false};
 const D0=()=>({aiOn:false,mid:'',mine:[],draft:'',votes:{},e1:50,r1:'',ek:'none',es:'',eq:'',att:null,chk:null,chkBusy:0,pasting:0,paste:'',srcBusy:0,srcErr:'',e2:null,moved:'',rate:1,newT:'',newC:'',custQ:''});
 LV.D=D0();
 const rnd=(n=16)=>{const a=new Uint8Array(n/2);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -1003,17 +1003,20 @@ function lvBar(){
 const fmtDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
 const pkDismissed=()=>{try{return localStorage.getItem('br-pk-later-'+LV.uid)==='1'}catch(e){return false}};
 function vSignIn(){
- const pk=auth.passkeysSupported(),busy=!!AU.busy;
- const codeForm=AU.sent?`<p>We sent a sign-in code to <b>${esc(AU.sent)}</b>. It works once and expires soon.</p>
+ const pk=auth.passkeysSupported(),busy=!!AU.busy,em=auth.emailSignIn;
+ const msgs=`${AU.err?`<p class="err" role="alert">${esc(AU.err)}</p>`:''}${AU.info?`<p class="hint" role="status" style="margin-top:8px">${esc(AU.info)}</p>`:''}`;
+ if(em&&AU.sent)return `<section class="panel auth"><h3 class="sub" style="margin-top:0">Sign in</h3><p>We sent a sign-in code to <b>${esc(AU.sent)}</b>. It works once and expires soon.</p>
   <label class="l" for="acode" style="margin-top:12px">Code from the email</label><input type="text" id="acode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" value="${esc(AU.code)}" placeholder="123456">
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="averify" ${busy?'disabled':''}>${AU.busy==='verify'?'Signing in…':'Sign in'}</button><button class="ghost" data-act="aresend" ${busy?'disabled':''}>Send a new code</button><button class="ghost" data-act="aback" ${busy?'disabled':''}>Use another email</button></div>`
- :`<label class="l" for="aem">Email</label><input type="email" id="aem" autocomplete="email" maxlength="200" value="${esc(AU.email)}" placeholder="you@company.com">
-  <div class="row" style="margin-top:12px"><button class="btn${pk?' sec':''}" data-act="asend" ${busy?'disabled':''}>${AU.busy==='send'?'Sending…':'Email me a code'}</button></div>
-  <p class="hint" style="margin-top:8px">New here? The code creates your account. Afterwards you can add a passkey, so you won’t need email again.</p>`;
- return `<section class="panel auth"><h3 class="sub" style="margin-top:0">Sign in</h3>
- ${pk&&!AU.sent?`<button class="btn wide" data-act="apk" ${busy?'disabled':''}>${KEYI}${AU.busy==='pk'?'Waiting for your passkey…':'Sign in with a passkey'}</button><p class="hint" style="margin-top:8px">Face ID, Touch ID, Windows Hello, your device PIN or a security key.</p><div class="or"><span>or get a code by email</span></div>`:''}
- ${codeForm}
- ${AU.err?`<p class="err" role="alert">${esc(AU.err)}</p>`:''}${AU.info?`<p class="hint" role="status" style="margin-top:8px">${esc(AU.info)}</p>`:''}</section>`;
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="averify" ${busy?'disabled':''}>${AU.busy==='verify'?'Signing in…':'Sign in'}</button><button class="ghost" data-act="aresend" ${busy?'disabled':''}>Send a new code</button><button class="ghost" data-act="aback" ${busy?'disabled':''}>Use another email</button></div>${msgs}</section>`;
+ const emailForm=em?`${pk?'<div class="or"><span>or get a code by email</span></div>':''}<label class="l" for="aem">Email</label><input type="email" id="aem" autocomplete="email" maxlength="200" value="${esc(AU.email)}" placeholder="you@company.com">
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="asend" ${busy?'disabled':''}>${AU.busy==='send'?'Sending…':'Email me a code'}</button></div>`:'';
+ const body=pk?`<button class="btn wide" data-act="apk" ${busy?'disabled':''}>${KEYI}${AU.busy==='pk'?'Waiting for your passkey…':'Sign in with a passkey'}</button><p class="hint" style="margin-top:8px">Face ID, Touch ID, Windows Hello, your device PIN, a security key, or your phone.</p>
+  <div class="or"><span>New here?</span></div>
+  <label class="l" for="nname">Your name</label><input type="text" id="nname" maxlength="60" autocomplete="name" value="${esc(AU.newName)}" placeholder="How the room will see you">
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="acreate" ${busy?'disabled':''}>${AU.busy==='create'?'Creating your account…':'Create account'}</button></div>
+  <p class="hint" style="margin-top:8px">No email and no password. Next, your device makes a passkey for Blind Round.</p>`
+  :`<p>This browser can’t use passkeys, which is how you sign in to Blind Round. Try a recent Chrome, Safari, Edge or Firefox.</p>`;
+ return `<section class="panel auth"><h3 class="sub" style="margin-top:0">Sign in</h3>${body}${emailForm}${msgs}</section>`;
 }
 function vNamePanel(){
  return `<section class="panel"><h3 class="sub" style="margin-top:0">What should the room call you?</h3><p class="hint">Your name shows in the room next to “Sealed” or “Not yet”. It’s never attached to what you write.</p>
@@ -1021,8 +1024,18 @@ function vNamePanel(){
  <div class="row" style="margin-top:12px"><button class="btn" data-act="aname" ${AU.busy?'disabled':''}>${AU.busy==='name'?'Saving…':'Continue'}</button>${AU.nameEdit?'<button class="ghost" data-act="anamex">Cancel</button>':''}</div>
  ${AU.err?`<p class="err" role="alert">${esc(AU.err)}</p>`:''}</section>`;
 }
+const needsPk=()=>AU.pkOnly&&Array.isArray(AU.pk)&&AU.pk.length===0;
+function vMustPk(){
+ const pk=auth.passkeysSupported();
+ return `<section class="panel offer"><h3 class="sub" style="margin-top:0">One more step: create your passkey</h3>
+ <p>Your account has no email or password. A passkey is how you sign in: Face ID, Touch ID, Windows Hello or your device PIN. It stays on this device, or in your password manager if it syncs passkeys.</p>
+ <div class="row" style="margin-top:12px">${pk?`<button class="btn" data-act="apkadd" ${AU.busy?'disabled':''}>${AU.busy==='add'?'Waiting for your device…':'Create passkey'}</button>`:''}<button class="ghost" data-act="aout" ${AU.busy?'disabled':''}>${AU.outAsk?'Confirm: sign out':'Sign out'}</button></div>
+ ${AU.outAsk?'<p class="hint">Without a passkey you can’t sign back in to this account. You’d create a new one instead.</p>':''}
+ ${pk?'':'<p class="err" role="alert">This browser can’t create passkeys. Open Blind Round in a recent Chrome, Safari, Edge or Firefox.</p>'}
+ ${AU.pkErr?`<p class="err" role="alert">${esc(AU.pkErr)}</p>`:''}</section>`;
+}
 function vOffer(){
- if(!auth.passkeysSupported()||!AU.pk||AU.pk.length||pkDismissed())return '';
+ if(AU.pkOnly||!auth.passkeysSupported()||!AU.pk||AU.pk.length||pkDismissed())return '';
  return `<section class="panel offer"><h3 class="sub" style="margin-top:0">Sign in faster next time</h3><p>Create a passkey for this device. Next time you sign in with Face ID, Touch ID, Windows Hello or your device PIN, with no email code.</p>
  <div class="row" style="margin-top:12px"><button class="btn" data-act="apkadd" ${AU.busy?'disabled':''}>${AU.busy==='add'?'Waiting for your device…':'Create a passkey'}</button><button class="ghost" data-act="apklater">Not now</button></div>${AU.pkErr?`<p class="err" role="alert">${esc(AU.pkErr)}</p>`:''}</section>`;
 }
@@ -1030,12 +1043,14 @@ function vAccount(){
  const pk=auth.passkeysSupported(),list=AU.pk||[];
  const rows=list.map(p=>{
   if(AU.edit===p.id)return `<li class="pk"><label class="l" for="apkname">Passkey name</label><input type="text" id="apkname" maxlength="120" value="${esc(AU.editName)}"><div class="row"><button class="btn sec" data-act="apkren" data-id="${esc(p.id)}">Save</button><button class="ghost" data-act="apkrenx">Cancel</button></div></li>`;
-  return `<li class="pk"><div><b>${esc(p.friendly_name||'Passkey')}</b><span class="hint">Added ${fmtDay(p.created_at)}${p.last_used_at?` · last used ${fmtDay(p.last_used_at)}`:''}</span></div><div class="row"><button class="ghost sm" data-act="apkedit" data-id="${esc(p.id)}">Rename</button><button class="ghost sm" data-act="apkdel" data-id="${esc(p.id)}">${AU.del===p.id?'Confirm: remove':'Remove'}</button></div></li>`}).join('');
+  const last=AU.pkOnly&&list.length===1;
+  return `<li class="pk"><div><b>${esc(p.friendly_name||'Passkey')}</b><span class="hint">Added ${fmtDay(p.created_at)}${p.last_used_at?` · last used ${fmtDay(p.last_used_at)}`:''}</span></div><div class="row"><button class="ghost sm" data-act="apkedit" data-id="${esc(p.id)}">Rename</button>${last?'':`<button class="ghost sm" data-act="apkdel" data-id="${esc(p.id)}">${AU.del===p.id?'Confirm: remove':'Remove'}</button>`}</div></li>`}).join('');
  return `<section class="panel acct"><h3 class="sub" style="margin-top:0">Your account</h3>
- <div class="who-me"><div><p><b>${esc(LV.me||'')}</b></p><p class="hint">${esc(AU.userEmail)}</p></div><button class="ghost sm" data-act="anameedit">Change name</button></div>
+ <div class="who-me"><div><p><b>${esc(LV.me||'')}</b></p><p class="hint">${AU.pkOnly?'Signs in with passkeys only':esc(AU.userEmail)}</p></div><button class="ghost sm" data-act="anameedit">Change name</button></div>
  <h3 class="sub">Passkeys</h3>
  ${AU.pk==null?'<p class="hint">Loading…</p>':list.length?`<ul class="pks">${rows}</ul>`:'<p class="hint">No passkeys yet. You sign in with an email code.</p>'}
- ${AU.del?'<p class="hint">You can still sign in with an email code after removing a passkey.</p>':''}
+ ${AU.del?`<p class="hint">${AU.pkOnly?'A removed passkey can’t sign in any more. You’ll sign in with your other passkeys.':'You can still sign in with an email code after removing a passkey.'}</p>`:''}
+ ${AU.pkOnly&&list.length===1?'<p class="hint">This is your only way in. Add a passkey on each device you use, or sign in with your phone when a device asks.</p>':''}
  ${pk?`<div class="row"><button class="btn sec" data-act="apkadd" ${AU.busy?'disabled':''}>${AU.busy==='add'?'Waiting for your device…':'Add a passkey'}</button></div>`:'<p class="hint">This browser can’t create passkeys.</p>'}
  ${AU.pkErr?`<p class="err" role="alert">${esc(AU.pkErr)}</p>`:''}${AU.pkMsg?`<p class="hint" role="status">${esc(AU.pkMsg)}</p>`:''}
  <div class="row" style="margin-top:18px"><button class="ghost sm" data-act="aout">Sign out</button></div></section>`;
@@ -1049,6 +1064,7 @@ function vLobby(){
  if(AU.phase==='nocfg')left=`<section class="panel"><h3 class="sub" style="margin-top:0">Not connected yet</h3><p>This copy of Blind Round isn’t connected to a database, so real meetings are off. The README explains how to connect it to Supabase. You can try the demo meanwhile.</p></section>`;
  else if(AU.phase==='loading')left='<section class="panel"><p class="hint">Checking your sign-in…</p></section>';
  else if(!LV.ready)left=vSignIn();
+ else if(needsPk())left=vMustPk();
  else if(AU.needName||AU.nameEdit)left=vNamePanel();
  else{
   left=`${vOffer()}${LV.err?`<p class="err" role="alert" style="margin-bottom:12px">${esc(LV.err)}</p>`:''}
@@ -1102,16 +1118,20 @@ async function onUser(user){
   unsubList();unsubMeeting();
   if(MODE==='live'&&LV.mid)LV.invited=LV.mid;
   Object.assign(LV,blank(),{ready:false,uid:null,me:'',list:[],listOk:false,names:{},busy:''});
-  Object.assign(AU,{phase:'out',pk:null,pkErr:'',pkMsg:'',userEmail:'',needName:false,nameEdit:false,busy:'',edit:'',del:''});
+  Object.assign(AU,{phase:'out',pk:null,pkErr:'',pkMsg:'',userEmail:'',needName:false,nameEdit:false,busy:'',edit:'',del:'',pkOnly:false,outAsk:false,creating:''});
   if(was){LV.D=D0();clearDrafts()}
   if(MODE==='live')MODE='lobby',setS(LV.D);
   return render();
  }
  if(LV.ready&&LV.uid===user.id){AU.userEmail=user.email||AU.userEmail;return render()}
- LV.uid=user.id;AU.userEmail=user.email||'';AU.phase='in';Object.assign(AU,{sent:'',code:'',err:'',info:'',busy:''});
+ LV.uid=user.id;AU.userEmail=user.email||'';AU.pkOnly=auth.isPasskeyOnly(user);AU.phase='in';Object.assign(AU,{sent:'',code:'',err:'',info:'',busy:'',outAsk:false});
  let name='';try{name=await db.getName(user.id)}catch(e){}
+ const made=AU.creating;AU.creating='';
+ if(!name&&made){try{await db.saveName(user.id,made);name=made;AU.newName=''}catch(e){}}
  LV.me=name;AU.name=name;AU.needName=!name;
- LV.ready=true;subList();loadPasskeys();
+ LV.ready=true;subList();
+ if(AU.pkOnly){AU.pk=null;render();await loadPasskeys();if(needsPk())return}
+ else loadPasskeys();
  if(AU.needName)return render();
  afterSignIn();
 }
@@ -1121,13 +1141,18 @@ function afterSignIn(){
 }
 async function loadPasskeys(){
  if(!auth.passkeysSupported()){AU.pk=[];return render()}
- try{AU.pk=await auth.listPasskeys()}catch(e){AU.pk=[];AU.pkErr=''}
+ try{AU.pk=await auth.listPasskeys()}catch(e){if(AU.pkOnly){AU.pk=null;AU.pkErr='Couldn’t load your passkeys. Reload the page to try again.'}else{AU.pk=[];AU.pkErr=''}}
  render();
 }
 async function authAct(a,b){
  const id=b.dataset.id;
  const run=async(busy,fn)=>{if(AU.busy)return;AU.busy=busy;AU.err='';AU.info='';AU.pkErr='';AU.pkMsg='';render();try{await fn()}finally{AU.busy='';render()}};
  if(a==='apk')return run('pk',async()=>{try{await auth.signInWithPasskey()}catch(e){AU.err=auth.message(e,'signin')}});
+ if(a==='acreate')return run('create',async()=>{
+  const n=AU.newName.trim().replace(/\s+/g,' ').slice(0,60);
+  if(!n){AU.err='Enter your name.';const x=$('nname');if(x)x.focus();return}
+  AU.creating=n;
+  try{await auth.createAccount()}catch(e){AU.creating='';AU.err=auth.message(e,'create')}});
  if(a==='asend'||a==='aresend')return run('send',async()=>{
   const em=(a==='aresend'?AU.sent:AU.email).trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){AU.err='Enter your email address.';const x=$('aem');if(x)x.focus();return}
@@ -1141,16 +1166,16 @@ async function authAct(a,b){
   try{await db.saveName(LV.uid,n.slice(0,60));LV.me=n.slice(0,60);const first=AU.needName;AU.needName=false;AU.nameEdit=false;if(first)setTimeout(afterSignIn,0)}catch(e){AU.err=errMsg(e)}});
  if(a==='anameedit'){AU.nameEdit=true;AU.name=LV.me;AU.err='';render();const x=$('aname');if(x)x.focus();return}
  if(a==='anamex'){AU.nameEdit=false;AU.err='';return render()}
- if(a==='apkadd')return run('add',async()=>{try{const made=await auth.addPasskey();if(made&&made.id)await auth.renamePasskey(made.id,auth.deviceLabel()).catch(()=>{});AU.pkMsg='Passkey created. Next time, sign in with it.';AU.pk=await auth.listPasskeys()}catch(e){AU.pkErr=auth.message(e,'add')}});
+ if(a==='apkadd')return run('add',async()=>{const gated=needsPk();try{const made=await auth.addPasskey();if(made&&made.id)await auth.renamePasskey(made.id,auth.deviceLabel()).catch(()=>{});AU.pkMsg=gated?'':'Passkey created. Next time, sign in with it.';AU.outAsk=false;AU.pk=await auth.listPasskeys()}catch(e){AU.pkErr=auth.message(e,'add');return}if(gated&&!needsPk()&&!AU.needName)setTimeout(afterSignIn,0)});
  if(a==='apklater'){try{localStorage.setItem('br-pk-later-'+LV.uid,'1')}catch(e){}return render()}
  if(a==='apkedit'){const p=(AU.pk||[]).find(x=>x.id===id);AU.edit=id;AU.editName=p&&p.friendly_name||'';render();const x=$('apkname');if(x)x.focus();return}
  if(a==='apkrenx'){AU.edit='';return render()}
  if(a==='apkren')return run('ren',async()=>{const n=AU.editName.trim();if(!n){AU.pkErr='Enter a name for the passkey.';return}try{await auth.renamePasskey(id,n.slice(0,120));AU.edit='';AU.pk=await auth.listPasskeys()}catch(e){AU.pkErr=auth.message(e,'manage')}});
  if(a==='apkdel'){if(AU.del!==id){AU.del=id;return render()}return run('del',async()=>{try{await auth.deletePasskey(id);AU.del='';AU.pk=await auth.listPasskeys();AU.pkMsg='Passkey removed.'}catch(e){AU.pkErr=auth.message(e,'manage')}})}
- if(a==='aout')return run('out',async()=>{try{await auth.signOut()}catch(e){AU.pkErr=auth.message(e,'out')}});
+ if(a==='aout'){if(needsPk()&&!AU.outAsk){AU.outAsk=true;return render()}return run('out',async()=>{try{await auth.signOut()}catch(e){AU.pkErr=auth.message(e,'out')}})}
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='aem')AU.email=t.value;else if(t.id==='acode')AU.code=t.value;else if(t.id==='aname')AU.name=t.value;else if(t.id==='apkname')AU.editName=t.value});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const act={aem:'asend',acode:'averify',aname:'aname',apkname:'apkren',lnt:'lnew',lnc:'lnew'}[e.target.id];if(!act)return;const b=document.querySelector(`[data-act="${act}"]`);if(b&&!b.disabled){e.preventDefault();b.click()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='aem')AU.email=t.value;else if(t.id==='acode')AU.code=t.value;else if(t.id==='aname')AU.name=t.value;else if(t.id==='nname')AU.newName=t.value;else if(t.id==='apkname')AU.editName=t.value});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const act={aem:'asend',acode:'averify',aname:'aname',nname:'acreate',apkname:'apkren',lnt:'lnew',lnc:'lnew'}[e.target.id];if(!act)return;const b=document.querySelector(`[data-act="${act}"]`);if(b&&!b.disabled){e.preventDefault();b.click()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.ready){if(LV.mid)refreshAll();else if(MODE==='lobby')loadList()}});
 
 function liveClick(a,b){
@@ -1178,7 +1203,7 @@ function liveClick(a,b){
  if(a==='ltrs')return hostUpd({timer:{run:false,end:0,left:480}}),true;
  return false;
 }
-const AUTH_ACTS=new Set(['apk','asend','aresend','averify','aback','aname','anameedit','anamex','apkadd','apklater','apkedit','apkrenx','apkren','apkdel','aout']);
+const AUTH_ACTS=new Set(['apk','acreate','asend','aresend','averify','aback','aname','anameedit','anamex','apkadd','apklater','apkedit','apkrenx','apkren','apkdel','aout']);
 DS=S;S=LV.D;
 
 /* ---- saved on this device: the demo and unsent drafts ---- */

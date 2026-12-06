@@ -1,6 +1,6 @@
 /* End-to-end test against a real local Supabase (supabase start) and the dev server (npm run dev).
    Three people in three browsers, each with a virtual passkey device:
-   sign up with an emailed code, add a passkey, sign out, sign back in with the passkey,
+   sign up with just a name (no email), create the passkey, sign out, sign back in with it,
    then run a whole meeting and check what the database holds at each step.
 
    Run:  npm run dev   (in one terminal)
@@ -17,7 +17,6 @@ const SECRET = process.env.SUPABASE_SECRET_KEY || (() => {
   const out = require('child_process').execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   return JSON.parse(out.slice(out.indexOf('{'))).SECRET_KEY;
 })();
-const MAIL = process.env.MAILPIT_URL || 'http://localhost:54324';
 const SHOTS = process.env.SHOTS || 'tests/shots';
 const RUN = Date.now().toString(36);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,18 +31,10 @@ async function admin(path) {
   if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
   return r.json();
 }
-async function codeFor(email, after) {
-  for (let i = 0; i < 60; i++) {
-    const r = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent('to:' + email)}&limit=1`)).json();
-    const m = r.messages && r.messages[0];
-    if (m && Date.parse(m.Created) >= after) {
-      const d = await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json();
-      const c = (d.Text.match(/\b(\d{6,10})\b/) || [])[1];
-      if (c) return c;
-    }
-    await sleep(250);
-  }
-  throw new Error('no code arrived for ' + email);
+async function authUser(id) {
+  const r = await fetch(`${API}/auth/v1/admin/users/${id}`, { headers: { apikey: SECRET } });
+  if (!r.ok) throw new Error(`auth user: ${r.status} ${await r.text()}`);
+  return r.json();
 }
 async function until(fn, label, ms = 20000) {
   const t = Date.now();
@@ -55,7 +46,7 @@ async function until(fn, label, ms = 20000) {
   throw new Error(`timed out: ${label} (last: ${JSON.stringify(last)})`);
 }
 
-async function person(browser, name, email, viewport = { width: 1280, height: 900 }) {
+async function person(browser, name, viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errs = [];
@@ -67,18 +58,21 @@ async function person(browser, name, email, viewport = { width: 1280, height: 90
     options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true,
       isUserVerified: true, automaticPresenceSimulation: true },
   });
-  return { name, email, ctx, page, cdp, authenticatorId, errs };
+  return { name, ctx, page, cdp, authenticatorId, errs };
 }
 const stage = P => P.page.locator('#stage').innerText();
 const click = (P, sel) => P.page.click(sel);
-async function signInWithCode(P) {
-  await P.page.waitForSelector('#aem');
-  await P.page.fill('#aem', P.email);
-  const t = Date.now() - 2000;
-  await click(P, '[data-act=asend]');
-  await P.page.waitForSelector('#acode');
-  await P.page.fill('#acode', await codeFor(P.email, t));
-  await click(P, '[data-act=averify]');
+async function signUp(P) {
+  await P.page.waitForSelector('#nname');
+  await P.page.fill('#nname', P.name);
+  await click(P, '[data-act=acreate]');
+  await P.page.waitForSelector('.offer [data-act=apkadd]');
+}
+async function createPasskey(P) {
+  await click(P, '.offer [data-act=apkadd]');
+  await P.page.waitForFunction(() => !document.querySelector('.offer'));
+  const creds = await P.cdp.send('WebAuthn.getCredentials', { authenticatorId: P.authenticatorId });
+  ok(creds.credentials.length === 1 && creds.credentials[0].isResidentCredential, `${P.name}: device holds one discoverable passkey`);
 }
 async function setRange(P, id, v) {
   await P.page.$eval('#' + id, (el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
@@ -90,24 +84,39 @@ async function shot(P, file) {
 
 (async () => {
   const browser = await chromium.launch();
-  const ana = await person(browser, 'Ana', `ana-${RUN}@example.test`);
-  const ben = await person(browser, 'Ben', `ben-${RUN}@example.test`);
-  const cai = await person(browser, 'Cai', `cai-${RUN}@example.test`, { width: 390, height: 844 });
+  // Sign-ups are limited per network address; clear the local log so repeated runs don't hit it.
+  if (/localhost|127\.0\.0\.1/.test(API)) await fetch(`${API}/rest/v1/account_creations?ip_hash=not.is.null`, { method: 'DELETE', headers: { apikey: SECRET } });
+  const ana = await person(browser, 'Ana');
+  const ben = await person(browser, 'Ben');
+  const cai = await person(browser, 'Cai', { width: 390, height: 844 });
 
-  /* ---- sign up with a code, name, passkey ---- */
+  /* ---- sign up with a name, then create the passkey ---- */
   for (const P of [ana, ben]) {
     await P.page.goto(APP);
-    await signInWithCode(P);
-    await P.page.waitForSelector('#aname');
-    await P.page.fill('#aname', P.name);
-    await click(P, '[data-act=aname]');
-    await P.page.waitForSelector('.offer [data-act=apkadd]');
-    if (P === ana) await shot(P, '01-signed-in-offer');
-    await click(P, '.offer [data-act=apkadd]');
+    if (P === ana) {
+      await P.page.waitForSelector('#nname');
+      ok(!(await P.page.$('#aem')), 'sign-in asks for no email');
+      await shot(P, '01-sign-in');
+    }
+    await signUp(P);
+    if (P === ana) {
+      await shot(P, '01-passkey-step');
+      ok(!(await P.page.$('[data-act=lnew]')), 'Ana: nothing else until the passkey exists');
+      await click(P, '.offer [data-act=aout]');
+      await P.page.waitForSelector('.offer [data-act=aout]:has-text("Confirm")');
+      ok(await P.page.$('.offer [data-act=apkadd]'), 'Ana: signing out first asks to confirm, and keeps her signed in');
+    }
+    await createPasskey(P);
+    await P.page.waitForSelector('[data-act=lnew]');
     await P.page.waitForFunction(() => document.querySelectorAll('.pks .pk').length === 1);
-    ok(!(await P.page.$('.offer')), `${P.name}: passkey created, offer gone`);
-    const creds = await P.cdp.send('WebAuthn.getCredentials', { authenticatorId: P.authenticatorId });
-    ok(creds.credentials.length === 1 && creds.credentials[0].isResidentCredential, `${P.name}: device holds one discoverable passkey`);
+    ok((await P.page.locator('#who').innerText()).includes(P.name), `${P.name}: signed in under the name given at sign-up`);
+    ok((await P.page.locator('.acct').innerText()).includes('Signs in with passkeys only'), `${P.name}: account shows no email`);
+    ok(!(await P.page.$('.pks [data-act=apkdel]')), `${P.name}: the only passkey can't be removed`);
+  }
+  {
+    const uid = await ana.page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)))).user.id);
+    const u = await authUser(uid);
+    ok(/^u-[0-9a-f-]{36}@passkey\.invalid$/.test(u.email) && !u.phone, 'Ana\'s account holds no real email or phone: ' + u.email.replace(/^u-.{8}/, 'u-…'));
   }
   await shot(ana, '02-account');
 
@@ -143,10 +152,9 @@ async function shot(P, file) {
   await cai.page.goto(link);
   await cai.page.waitForSelector('.banner');
   ok((await stage(cai)).includes('invited'), 'Cai: invited banner before sign-in');
-  await signInWithCode(cai);
-  await cai.page.waitForSelector('#aname');
-  await cai.page.fill('#aname', 'Cai');
-  await click(cai, '[data-act=aname]');
+  await signUp(cai);
+  await shot(cai, '03-passkey-step-mobile');
+  await createPasskey(cai);
   await cai.page.waitForSelector('#q');
   ok(true, 'Cai: lands in the meeting after signing up');
   await until(async () => (await stage(ana)).includes('0 of 3 sealed'), 'Ana sees 3 people');

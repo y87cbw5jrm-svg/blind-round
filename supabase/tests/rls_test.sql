@@ -132,5 +132,17 @@ reset role;
 set local role anon;
 select pg_temp.expect('anon cannot read meetings', pg_temp.try($q$select * from public.meetings$q$), '42501');
 select pg_temp.expect('anon cannot call functions', pg_temp.try($q$select public.join_meeting('x')$q$), '42501');
+select pg_temp.expect('anon cannot read sign-up log', pg_temp.try($q$select * from public.account_creations$q$), '42501');
+select pg_temp.expect('anon cannot take sign-up slots', pg_temp.try($q$select public.claim_account_slot('x', 99, 999)$q$), '42501');
+reset role;
+set local role authenticated;
+select pg_temp.act('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect('user cannot take sign-up slots', pg_temp.try($q$select public.claim_account_slot('x', 99, 999)$q$), '42501');
+reset role;
+set local role service_role;
+select pg_temp.expect('sign-up slots: first is free', public.claim_account_slot('t', 2, 999)::text, 'true');
+select pg_temp.expect('sign-up slots: second is free', public.claim_account_slot('t', 2, 999)::text, 'true');
+select pg_temp.expect('sign-up slots: third is refused', public.claim_account_slot('t', 2, 999)::text, 'false');
+select pg_temp.expect('sign-up slots: other address is free', public.claim_account_slot('u', 2, 999)::text, 'true');
 
 rollback;
