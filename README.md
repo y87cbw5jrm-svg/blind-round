@@ -8,16 +8,29 @@ of whether the discussion helped.
 The meeting has eight steps: **Ask → Sort → Pick → Estimate → Reveal → Talk → Re-estimate → Score**.
 A built-in demo with a simulated team runs without signing in.
 
+**Live:** https://blind-round.expo.app (Supabase project `vlckgnkcayrbmhvrokpt`, hosted on Expo).
+
 ## How sign-in works
 
-- **Passkeys** are the normal way in: Face ID, Touch ID, Windows Hello, a device PIN or a security key.
-  There are no passwords.
-- A person's **first sign-in** uses a 6-digit code sent by email, which also creates the account. Then the app
-  offers to create a passkey on that device. A device without a passkey can always use an emailed code.
-- People can rename and remove their passkeys under **Your account**.
+- **Passkeys only.** Face ID, Touch ID, Windows Hello, a device PIN, a security key, or a phone nearby.
+  No email, no password.
+- **Signing up** takes a name. The `create-account` edge function makes an account with a placeholder address
+  that can't receive mail (`u-<random>@passkey.invalid`) and returns a one-time token. The page swaps it for a
+  session, and the person creates their passkey on the next tap (Safari only lets a page create a passkey right
+  after a tap, which is why it's two steps). Until the passkey exists, the app shows nothing else, and signing
+  out asks for confirmation, because the account would have no way back in.
+- **Signing in** on another device: use a passkey that syncs (iCloud Keychain, Google Password Manager,
+  1Password and others), or choose "use a phone" when the browser asks. People can add, rename and remove
+  passkeys under **Your account**; the last one can't be removed.
+- **Limits.** The function allows 10 new accounts per network address per hour and 300 in total per hour.
+  It stores a hash of the address for a day, never the address. Public sign-up through Supabase Auth's own
+  endpoints is turned off, so every account comes through this function.
+- **Email codes** are still in the code, off by default. Build with `VITE_EMAIL_SIGNIN=on` to show them, and turn
+  sign-ups back on in Supabase if new people should be able to use them (see the email steps under Deploy).
 
 Sign-in is [Supabase Auth](https://supabase.com/docs/guides/auth). Passkeys there are new (beta), and this
 app uses `signInWithPasskey()`, `registerPasskey()` and `auth.passkey.*` from `@supabase/supabase-js`.
+A lost device with an unsynced passkey means a lost account: there is no email to recover it with.
 
 ## Privacy model
 
@@ -43,69 +56,80 @@ Limits, also shown in the app:
 
 ## Run it locally
 
-You need Node 20+, Docker, and `psql` for the database tests.
+You need Node 20.19+ or 22.12+, Docker, and `psql` for the database tests.
 
 ```sh
 npm install
-npx supabase start          # local Postgres, Auth (passkeys on), Realtime, and a mail catcher
+npx supabase start          # local Postgres, Auth (passkeys on), Realtime, Edge Functions
 cp .env.example .env.local  # then set the URL and publishable key that `supabase start` printed
 npm run dev                 # http://localhost:5173
 ```
 
-Sign-in codes go to the local mail catcher at http://localhost:54324.
 Passkeys work on `localhost`: the relying party is set in `supabase/config.jsonc` (`auth.webauthn`).
 
 ### Tests
 
 ```sh
-npm run test:db    # 45 checks of the database access rules, as different users (rolled back afterwards)
+npm run test:db    # 52 checks of the database access rules, as different users (rolled back afterwards)
 npm run test:e2e   # three browsers with virtual passkey devices run a whole meeting against the local stack
 ```
 
 The end-to-end test needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`)
-and the dev server running. It signs three people up with emailed codes, creates and uses passkeys, runs all
-eight steps, and checks what the database holds at each point, for example that the pool is empty until the host
-opens a round and that ending a meeting deletes every answer.
+and the dev server running. It signs three people up with just a name, creates and uses passkeys, runs all
+eight steps, and checks what the database holds at each point, for example that accounts hold no real email,
+that the pool is empty until the host opens a round, and that ending a meeting deletes every answer.
+
+`test:db` also runs against a hosted project: everything happens in one transaction that is rolled back.
 
 ## Deploy
+
+The live site is set up like this. To run your own copy, do the same with your own project and address.
 
 ### 1. Supabase project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Apply the schema. Either link the CLI and push:
+2. Apply the schema and deploy the sign-up function:
    ```sh
    npx supabase login
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push
+   npm run deploy:functions     # create-account, without JWT checks: people call it before they have an account
    ```
-   or paste `supabase/migrations/20261206000000_blind_round.sql` into the SQL editor and run it.
-3. **Authentication → URL configuration**: set the Site URL to your app's address, for example
-   `https://blindround.example.com`.
-4. **Passkeys**: turn them on in the Authentication settings. Set the **Relying Party ID** to your app's domain
-   without `https://`, for example `blindround.example.com`, and the allowed origin to the full address.
-   Choose this carefully: passkeys belong to that domain, so changing it later makes everyone's passkeys stop working.
-5. **Email**: the built-in email sender is only meant for trying things out (it has a low hourly limit and may only
-   send to your own team). Set up custom SMTP under Authentication settings, with any email provider.
-6. **Email templates**: the app signs people in with a code, so the emails must show the code.
-   Replace the **Magic link** template with `supabase/templates/magic_link.html` and the **Confirm signup**
-   template with `supabase/templates/confirmation.html`. Both use `{{ .Token }}`.
+3. **Authentication settings**, with your app's address in place of `blind-round.expo.app`:
+   - **Passkeys**: on. **Relying Party ID** `blind-round.expo.app` (no `https://`), allowed origin
+     `https://blind-round.expo.app`, display name `Blind Round`. Choose the address carefully: passkeys belong to
+     it, so changing it later makes everyone's passkeys stop working.
+   - **Site URL** `https://blind-round.expo.app`, redirect URLs `https://blind-round.expo.app/**`.
+   - **Allow new users to sign up**: off. The `create-account` function still creates accounts; this only closes
+     Supabase's public email sign-up.
 
 ### 2. Host the web app
 
-It's a static site. Any static host works (Vercel, Netlify, Cloudflare Pages and others):
+It's a static site. The live one is on [Expo Hosting](https://docs.expo.dev/eas/hosting/introduction/), in the
+Expo project `@bolt-mobile/blind-round` (`hosting/app.json`):
 
-- Build command: `npm run build`, output folder: `dist`
-- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (Project settings → API keys).
-  Both are meant for browsers; the access rules protect the data.
+```sh
+npx eas-cli login     # or set EXPO_TOKEN
+npm run deploy        # builds with .env.live into hosting/dist, uploads it, and makes it the production version
+```
 
-Passkeys need HTTPS (except on `localhost`).
+`.env.live` holds the project URL and publishable key. Both are meant for browsers; the access rules protect the data.
+
+Any other static host works too (Vercel, Netlify, Cloudflare Pages and others; `netlify.toml` is ready for
+Netlify): build command `npm run build`, output folder `dist`, with `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` set. Passkeys need HTTPS (except on `localhost`).
+
+### Optional: email codes
+
+If people should also be able to sign in with an emailed code, build with `VITE_EMAIL_SIGNIN=on`, turn sign-ups
+on, and set up custom SMTP (Supabase's built-in sender has a low hourly limit and may only send to your own team).
+Replace the **Magic link** template with `supabase/templates/magic_link.html` and the **Confirm signup** template
+with `supabase/templates/confirmation.html`; both show the code with `{{ .Token }}`.
 
 ### Who can sign up
 
 Anyone who can reach the app can create an account, but an account sees nothing until someone shares a
-meeting link with them: meetings, names and answers are visible only to people in the same meeting. To limit
-sign-ups to your company, turn off sign-ups in Supabase and invite people from the dashboard, or add an
-[auth hook](https://supabase.com/docs/guides/auth/auth-hooks) that checks the email domain.
+meeting link with them: meetings, names and answers are visible only to people in the same meeting.
 
 ## Project layout
 
@@ -113,12 +137,15 @@ sign-ups to your company, turn off sign-ups in Supabase and invite people from t
 index.html                 page shell
 src/app.js                 the meeting screens, the demo, read-aloud, live meetings and the sign-in screens
 src/db.js                  every database read and write
-src/auth.js                passkeys, email codes, passkey management
+src/auth.js                sign-up, passkeys, passkey management, optional email codes
 src/style.css
 supabase/migrations/       tables, access rules and functions
+supabase/functions/        create-account: makes a passkey-only account
 supabase/tests/            access-rule tests
-supabase/templates/        sign-in and sign-up emails
-supabase/config.jsonc      local stack settings (passkeys on, code emails)
+supabase/templates/        emails for the optional email codes
+supabase/config.jsonc      local stack settings (passkeys on, public sign-up off)
+hosting/app.json           the Expo Hosting project the site deploys to
+.env.live                  public settings for the live build
 tests/e2e.cjs              browser test of the whole flow
 ```
 

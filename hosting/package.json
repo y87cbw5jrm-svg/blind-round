@@ -1,0 +1,5 @@
+{
+  "name": "blind-round-hosting",
+  "private": true,
+  "description": "Expo Hosting project for the built site. npm run deploy (in the folder above) builds into dist/ here and uploads it."
+}

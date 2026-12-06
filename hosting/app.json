@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Blind Round",
+    "slug": "blind-round",
+    "owner": "bolt-mobile",
+    "platforms": [
+      "web"
+    ],
+    "web": {
+      "output": "static"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ca37f8b4-3d45-49cf-9646-848fc69c3b46"
+      }
+    }
+  }
+}

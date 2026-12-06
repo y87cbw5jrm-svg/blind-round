@@ -6,3 +6,4 @@ dist
 test-results
 tests/shots
 .DS_Store
+hosting/dist
