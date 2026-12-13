@@ -1,5 +1,7 @@
 # Blind Round
 
+**Live:** https://blind-round.expo.app (Supabase project `vlckgnkcayrbmhvrokpt`, hosted on Expo).
+
 Anonymous forecasting meetings. Everyone writes a question, a vote or an estimate in private, and nothing is
 shown until the host opens that round for everyone at once. Then answers appear without names. Talking comes
 after the numbers are sealed, so nobody anchors the room. Outcomes are scored later, which builds a team record
@@ -7,8 +9,6 @@ of whether the discussion helped.
 
 The meeting has eight steps: **Ask → Sort → Pick → Estimate → Reveal → Talk → Re-estimate → Score**.
 A built-in demo with a simulated team runs without signing in.
-
-**Live:** https://blind-round.expo.app (Supabase project `vlckgnkcayrbmhvrokpt`, hosted on Expo).
 
 ## How sign-in works
 
