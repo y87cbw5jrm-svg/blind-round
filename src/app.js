@@ -1,4 +1,4 @@
-/* Blind Round: the meeting UI, the demo, read-aloud, and the live meetings.
+/* The meeting UI, the demo, read-aloud, and the live meetings.
    The data layer is in db.js and sign-in in auth.js. */
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import * as db from './db.js';
@@ -1014,8 +1014,8 @@ function vSignIn(){
   <div class="or"><span>New here?</span></div>
   <label class="l" for="nname">Your name</label><input type="text" id="nname" maxlength="60" autocomplete="name" value="${esc(AU.newName)}" placeholder="How the room will see you">
   <div class="row" style="margin-top:12px"><button class="btn sec" data-act="acreate" ${busy?'disabled':''}>${AU.busy==='create'?'Creating your account…':'Create account'}</button></div>
-  <p class="hint" style="margin-top:8px">No email and no password. Next, your device makes a passkey for Blind Round.</p>`
-  :`<p>This browser can’t use passkeys, which is how you sign in to Blind Round. Try a recent Chrome, Safari, Edge or Firefox.</p>`;
+  <p class="hint" style="margin-top:8px">No email and no password. Next, your device makes a passkey for this site.</p>`
+  :`<p>This browser can’t use passkeys, which is how you sign in here. Try a recent Chrome, Safari, Edge or Firefox.</p>`;
  return `<section class="panel auth"><h3 class="sub" style="margin-top:0">Sign in</h3>${body}${emailForm}${msgs}</section>`;
 }
 function vNamePanel(){
@@ -1031,7 +1031,7 @@ function vMustPk(){
  <p>Your account has no email or password. A passkey is how you sign in: Face ID, Touch ID, Windows Hello or your device PIN. It stays on this device, or in your password manager if it syncs passkeys.</p>
  <div class="row" style="margin-top:12px">${pk?`<button class="btn" data-act="apkadd" ${AU.busy?'disabled':''}>${AU.busy==='add'?'Waiting for your device…':'Create passkey'}</button>`:''}<button class="ghost" data-act="aout" ${AU.busy?'disabled':''}>${AU.outAsk?'Confirm: sign out':'Sign out'}</button></div>
  ${AU.outAsk?'<p class="hint">Without a passkey you can’t sign back in to this account. You’d create a new one instead.</p>':''}
- ${pk?'':'<p class="err" role="alert">This browser can’t create passkeys. Open Blind Round in a recent Chrome, Safari, Edge or Firefox.</p>'}
+ ${pk?'':'<p class="err" role="alert">This browser can’t create passkeys. Open this page in a recent Chrome, Safari, Edge or Firefox.</p>'}
  ${AU.pkErr?`<p class="err" role="alert">${esc(AU.pkErr)}</p>`:''}</section>`;
 }
 function vOffer(){
@@ -1059,9 +1059,9 @@ const KEYI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="
 function vLobby(){
  const list=LV.list.slice().sort((a,b)=>(Number(b.d.created)||0)-(Number(a.d.created)||0));
  const ago=t=>{const s=(Date.now()-Number(t))/1000;return !(s>=0)?'':s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
- const inv=LV.invited&&!LV.ready?`<div class="banner"><span>You’ve been invited to a Blind Round meeting. Sign in to join it.</span></div>`:'';
+ const inv=LV.invited&&!LV.ready?`<div class="banner"><span>You’ve been invited to a meeting. Sign in to join it.</span></div>`:'';
  let left='',side='';
- if(AU.phase==='nocfg')left=`<section class="panel"><h3 class="sub" style="margin-top:0">Not connected yet</h3><p>This copy of Blind Round isn’t connected to a database, so real meetings are off. The README explains how to connect it to Supabase. You can try the demo meanwhile.</p></section>`;
+ if(AU.phase==='nocfg')left=`<section class="panel"><h3 class="sub" style="margin-top:0">Not connected yet</h3><p>This copy of the app isn’t connected to a database, so real meetings are off. The README explains how to connect it to Supabase. You can try the demo meanwhile.</p></section>`;
  else if(AU.phase==='loading')left='<section class="panel"><p class="hint">Checking your sign-in…</p></section>';
  else if(!LV.ready)left=vSignIn();
  else if(needsPk())left=vMustPk();
@@ -1076,7 +1076,7 @@ function vLobby(){
   ${!LV.listOk?`<p class="hint">${LV.slow?LIST_ERR:'Loading…'}</p>`:list.length?`<div class="mlist">${list.map(x=>{const st=Math.max(0,Math.min(7,Math.floor(Number(x.d.stage)||0))),mine=x.d.host===LV.uid;return `<article class="card mi"><div><p class="qt">${esc(trunc(x.d.title,120))}</p><p class="hint">${mine?'You’re hosting':'Hosted by '+esc(nm(x.d.host))} · ${STAGES[st]} step · started ${ago(x.d.created)}</p></div><div class="row" style="margin-top:0">${mine?`<button class="ghost" data-act="lend" data-id="${esc(x.id)}" ${LV.busy?'disabled':''}>${LV.endAsk===x.id?'Confirm: end it':'End'}</button>`:''}<button class="btn${mine?'':' sec'}" data-act="ljoin" data-id="${esc(x.id)}">${mine?'Open':'Rejoin'}</button></div></article>`}).join('')}</div>${LV.endAsk?'<p class="hint">Ending a meeting deletes every answer in it, sealed or shared. Scores already recorded stay in the team record.</p>':''}`:'<p class="empty">No meetings yet. Start one, or open a meeting link someone sent you.</p>'}`;
   side=vAccount();
  }
- return hd('Run a Blind Round','Questions, votes and estimates stay sealed until the host opens a round, then appear without names.')+inv
+ return hd('Run a meeting','Questions, votes and estimates stay sealed until the host opens a round, then appear without names.')+inv
  +`<div class="cols"><div>${left}</div><aside>
  ${side?side+'<div style="height:16px"></div>':''}
  <section class="panel"><h3 class="sub" style="margin-top:0">Try it with a sample team</h3><p class="hint">Walk through all eight steps with five simulated colleagues. Nothing is shared, and you don’t need to sign in.</p><div class="row"><button class="btn sec" data-act="demo">Open the demo</button></div></section>
@@ -1096,8 +1096,8 @@ function vWho(){
 }
 function vMtn(){
  if(MODE==='demo')return '<b>Self-serve onboarding</b> · Sample team';
- if(MODE==='live')return LV.M?`<b>${esc(trunc(LV.M.title,80))}</b> · ${isHost()?'You’re hosting':'Hosted by '+esc(nm(LV.M.host))}`:'Meeting';
- return 'Meetings';
+ if(MODE==='live')return LV.M?`<b>${esc(trunc(LV.M.title,80))}</b> · ${isHost()?'You’re hosting':'Hosted by '+esc(nm(LV.M.host))}`:'';
+ return 'Your meetings';
 }
 const NOTE_DEMO='Demo with a sample team: the other five participants, their questions, estimates and the team record are simulated. Nothing you type here leaves this page.';
 const NOTE_READ=' Listen reads each step aloud with your device’s own voice.';

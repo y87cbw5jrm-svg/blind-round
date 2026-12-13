@@ -1,4 +1,4 @@
-# Blind Round
+# Meeting
 
 **Live:** https://blind-round.expo.app (Supabase project `vlckgnkcayrbmhvrokpt`, hosted on Expo).
 
@@ -97,8 +97,9 @@ The live site is set up like this. To run your own copy, do the same with your o
    ```
 3. **Authentication settings**, with your app's address in place of `blind-round.expo.app`:
    - **Passkeys**: on. **Relying Party ID** `blind-round.expo.app` (no `https://`), allowed origin
-     `https://blind-round.expo.app`, display name `Blind Round`. Choose the address carefully: passkeys belong to
-     it, so changing it later makes everyone's passkeys stop working.
+     `https://blind-round.expo.app`, display name `Meeting`. Choose the address carefully: passkeys belong to
+     it, so changing it later makes everyone's passkeys stop working. That's why the live site keeps the address it
+     had when the app was called Blind Round.
    - **Site URL** `https://blind-round.expo.app`, redirect URLs `https://blind-round.expo.app/**`.
    - **Allow new users to sign up**: off. The `create-account` function still creates accounts; this only closes
      Supabase's public email sign-up.

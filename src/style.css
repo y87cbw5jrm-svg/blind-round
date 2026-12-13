@@ -24,6 +24,7 @@ svg{flex:none}
 .brand .dv{width:1px;height:20px;background:var(--line2)}
 .brand .mt-n{color:var(--mut);font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis}
 .brand .mt-n b{color:var(--ink2);font-weight:600}
+.brand .mt-n:empty,.brand .dv:has(+.mt-n:empty){display:none}
 .who{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:14px}
 .avs{display:flex}
 .av{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);margin-left:-8px;background:color-mix(in srgb,var(--mut) 30%,var(--surface))}

@@ -222,7 +222,7 @@
 
     // Configure WebAuthn relying party settings (required when passkey is enabled).
     "webauthn": {
-      "rp_display_name": "Blind Round",
+      "rp_display_name": "Meeting",
       "rp_id": "localhost",
       "rp_origins": ["http://localhost:5173"]
     },
@@ -284,15 +284,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Blind Round signs people in with a 6-digit code, so both emails show {{ .Token }}.
+      // The app signs people in with a 6-digit code, so both emails show {{ .Token }}.
       // Paste the same templates into the hosted project (Authentication > Emails).
       "template": {
         "magic_link": {
-          "subject": "Your Blind Round sign-in code",
+          "subject": "Your sign-in code for Meeting",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "confirmation": {
-          "subject": "Your Blind Round sign-up code",
+          "subject": "Your sign-up code for Meeting",
           "content_path": "./supabase/templates/confirmation.html"
         }
       },

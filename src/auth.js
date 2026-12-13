@@ -109,7 +109,7 @@ export function message(e, doing) {
     return doing === 'add'
       ? 'No passkey was created. You can try again any time.'
       : noEmail ? 'No passkey was used. If you made your passkey on another device, choose the option to use a phone or another device.'
-      : 'No passkey was used. If this device doesn’t have one for Blind Round yet, sign in with an email code.';
+      : 'No passkey was used. If this device doesn’t have one for this site yet, sign in with an email code.';
   }
   if (code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' || causeName === 'InvalidStateError')
     return 'This device already has a passkey for your account.';
