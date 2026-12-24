@@ -8,27 +8,68 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="lobby">
+<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <header class="top">
-  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--accent)"/><rect x="5" y="10.5" width="16" height="5" rx="2.5" fill="var(--on-accent)"/></svg>Meeting<span class="dv"></span><span class="mt-n" id="mtn">Your meetings</span></div>
+  <b class="brand"><svg class="face me" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="currentColor"/><g class="open"><g fill="#fff"><circle cx="17.2" cy="22" r="6.2"/><circle cx="30.8" cy="22" r="6.2"/></g><g class="pupils" fill="#0b0b0f" style="--x:0px"><circle cx="17.2" cy="22" r="3.2"/><circle cx="30.8" cy="22" r="3.2"/></g></g></svg>Meeting</b>
+  <div id="back"></div>
   <div class="who" id="who"></div>
 </header>
 <div class="shell">
-<aside class="side" id="side">
-  <nav id="route" aria-label="Meeting steps"></nav>
+<div class="over" id="side">
+  <p class="mt-n" id="mtn"></p>
   <div class="aiset" id="aiset"></div>
   <div class="reader" id="reader" hidden></div>
-</aside>
-<div class="mainc">
+</div>
+<nav id="route" aria-label="Meeting steps"></nav>
 <main class="stage" id="stage"></main>
 <div class="bar" id="bar"></div>
 <p class="note" id="note"></p>
 </div>
-</div>
 <noscript><p style="padding:24px">This app needs JavaScript.</p></noscript>
 <script type="module" src="/src/app.js"></script>
+<!-- The icons are Lucide's (https://lucide.dev), some of which come from Feather.
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The MIT License (MIT) (for the icons that come from Feather)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 </body>
 </html>

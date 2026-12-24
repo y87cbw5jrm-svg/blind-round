@@ -139,7 +139,10 @@ index.html                 page shell
 src/app.js                 the meeting screens, the demo, read-aloud, live meetings and the sign-in screens
 src/db.js                  every database read and write
 src/auth.js                sign-up, passkeys, passkey management, optional email codes
-src/style.css
+src/style.css              the look: colours, type, cards and the row of steps, in light and dark
+src/art.js                 the faces of the people in the room, the icon tiles and the line between the steps
+src/icons.js               the icons, from Lucide
+src/glow.webp              the colour field behind the start card
 supabase/migrations/       tables, access rules and functions
 supabase/functions/        create-account: makes a passkey-only account
 supabase/tests/            access-rule tests
